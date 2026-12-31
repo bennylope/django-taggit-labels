@@ -52,3 +52,16 @@ class LabelTest(TestCase):
         widget = LabelWidget(model=MyCustomTag)
         widget.render("tags", None, attrs={"id": u"id_tags"})
         widget.render("tags", "'My Tag', 'Another tag'", attrs={"id": u"id_tags"})
+
+    def test_render_escapes_tag_names(self):
+        """Tag names are user input and must not be able to inject markup"""
+        MyCustomTag.objects.create(name="<script>alert(1)</script>", slug="xss-body")
+        MyCustomTag.objects.create(name="x' onmouseover='alert(1)", slug="xss-attr")
+        html = LabelWidget(model=MyCustomTag).render(
+            "tags", None, attrs={"id": u"id_tags"}
+        )
+        self.assertNotIn("<script>", html)
+        self.assertNotIn("' onmouseover='", html)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
+        # Ordinary markup is still rendered as markup
+        self.assertIn("<li data-tag-name='Coffee' class='taggit-tag'>Coffee</li>", html)

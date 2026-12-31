@@ -2,7 +2,7 @@ from django import forms
 from django.conf import settings
 
 from django.forms.utils import flatatt
-from django.utils.safestring import mark_safe
+from django.utils.html import format_html, format_html_join
 try:
     from django.utils import six
 except ImportError:
@@ -74,14 +74,13 @@ class LabelWidget(forms.TextInput):
             attrs.update({"class": "taggit-labels taggit-list"})
         list_attrs = flatatt(attrs)
 
-        tag_li = "".join(
-            [
-                u"<li data-tag-name='{0}' class='{1}'>{0}</li>".format(tag[0], tag[1])
-                for tag in selected_tags
-            ]
+        # Tag names are user input, format_html* escapes them
+        tag_li = format_html_join(
+            "", u"<li data-tag-name='{0}' class='{1}'>{0}</li>", selected_tags
         )
-        tag_ul = u"<ul{0}>{1}</ul>".format(list_attrs, tag_li)
-        return mark_safe(u"{0}{1}".format(tag_ul, input_field))
+        return format_html(
+            u"<ul{0}>{1}</ul>{2}", list_attrs, tag_li, input_field
+        )
 
     @property
     def media(self):
